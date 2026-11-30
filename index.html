@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+  <meta charset="UTF-8">
+  <!-- 手機版面：寬度跟著螢幕；保留雙指縮放，視力不好的使用者才能放大 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#D95F4C">
+  <title>心聲成曲 Voice2Melody</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2250%22 fill=%22%23D95F4C%22/><text x=%2250%22 y=%2270%22 font-size=%2260%22 text-anchor=%22middle%22 fill=%22white%22>♪</text></svg>">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <!-- 上方標題列 -->
+  <header class="topbar">
+    <button id="btnBack" class="back hidden" aria-label="回到錄音">←</button>
+    <div class="logo">♪</div>
+    <h1>心聲成曲</h1>
+  </header>
+
+  <main>
+    <!-- ===== 畫面一：首頁錄唱 ===== -->
+    <section id="view-record" class="view active">
+      <p class="hint" id="recHint">準備好就按下面<br>唱歌囉！</p>
+      <canvas id="wave" class="wave" width="680" height="200" aria-hidden="true"></canvas>
+      <div id="timer" class="timer">00:00</div>
+      <button id="btnRecord" class="big-btn" aria-label="開始唱歌">
+        <span class="icon">🎤</span><span class="label">開始唱歌</span>
+      </button>
+      <p id="recStatus" class="status" role="status"></p>
+      <button id="btnDemo" class="ghost-btn">▶ 示範模式（沒有麥克風時用）</button>
+    </section>
+
+    <!-- ===== 畫面二：AI 配樂與試聽 ===== -->
+    <section id="view-studio" class="view">
+      <div class="info-card">
+        <div class="info-row"><span id="keyText">C 大調</span><span class="dot">·</span><span id="bpmText">96 BPM</span></div>
+        <div class="prog" id="progText">C–Am–F–G</div>
+        <div class="info-sub">偵測到的和弦進行</div>
+      </div>
+
+      <h2>選伴奏風格</h2>
+      <div class="styles">
+        <button class="style-card selected" data-style="piano"><span>🎹</span>鋼琴</button>
+        <button class="style-card" data-style="guitar"><span>🎸</span>吉他</button>
+        <button class="style-card" data-style="light"><span>🎵</span>輕快</button>
+      </div>
+
+      <div class="listen">
+        <button id="btnPlayOrig" class="listen-btn">▶ 聽原本清唱</button>
+        <button id="btnPlayMix" class="listen-btn primary">▶ 聽配樂版</button>
+      </div>
+
+      <div class="sliders">
+        <label>🎤 人聲<input id="volVocal" type="range" min="0" max="1.5" step="0.05" value="1"></label>
+        <label>🎹 伴奏<input id="volAcc" type="range" min="0" max="1.5" step="0.05" value="0.6"></label>
+      </div>
+
+      <div class="save-box">
+        <input id="songTitle" class="title-input" maxlength="20" aria-label="歌名">
+        <div class="moods" role="radiogroup" aria-label="心情">
+          <button class="mood selected" data-mood="😊">😊</button>
+          <button class="mood" data-mood="🥰">🥰</button>
+          <button class="mood" data-mood="😎">😎</button>
+          <button class="mood" data-mood="😢">😢</button>
+          <button class="mood" data-mood="🎉">🎉</button>
+        </div>
+        <button id="btnSave" class="save-btn">💾 保存這首歌</button>
+      </div>
+    </section>
+
+    <!-- ===== 畫面三：我的歌本 ===== -->
+    <section id="view-book" class="view">
+      <h2 class="book-title">📂 我的歌本</h2>
+      <div id="songList" class="song-list"></div>
+      <p id="emptyBook" class="empty">還沒有歌喔～<br>先去唱一首吧！</p>
+    </section>
+  </main>
+
+  <!-- 底部頁籤 -->
+  <nav class="tabs">
+    <button id="tabRecord" class="tab active">🎤<span>唱歌錄音</span></button>
+    <button id="tabBook" class="tab">📂<span>我的歌本</span></button>
+  </nav>
+
+  <!-- 處理中遮罩 -->
+  <div id="busy" class="busy hidden"><div class="spinner"></div><p id="busyText">正在幫你配樂…</p></div>
+  <div id="toast" class="toast hidden"></div>
+</div>
+
+<!-- 載入順序：先演算法，再介面 -->
+<script src="pitch.js"></script>
+<script src="accompany.js"></script>
+<script src="storage.js"></script>
+<script src="demo.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
