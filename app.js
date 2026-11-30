@@ -226,6 +226,22 @@ function stopDemo(process) {
   const part = played >= buf.duration - 0.05 ? buf : sliceBuffer(buf, played);
   processSong(Storage.encodeWAV(part), part);    // processSong 自己有 try/catch，不會卡住
 }
+/** 複製一份人聲，把最大聲的地方調到 target（最多放大 maxGain 倍），原本的 buf 不會被改到 */
+function louderCopy(buf, target = 0.9, maxGain = 6) {
+  let peak = 0;
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    for (const v of buf.getChannelData(c)) peak = Math.max(peak, Math.abs(v));
+  }
+  if (peak === 0) return buf;
+  const k = Math.min(maxGain, target / peak);
+  if (k <= 1) return buf; // 已經夠大聲就不動
+  const out = getCtx().createBuffer(buf.numberOfChannels, buf.length, buf.sampleRate);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    const src = buf.getChannelData(c), dst = out.getChannelData(c);
+    for (let i = 0; i < src.length; i++) dst[i] = src[i] * k;
+  }
+  return out;
+}
 /** 取 AudioBuffer 的前 sec 秒，複製成一個新的 AudioBuffer */
 function sliceBuffer(buf, sec) {
   const n = Math.floor(sec * buf.sampleRate);
@@ -245,6 +261,9 @@ async function processSong(originalBlob, vocalBuffer) {
     song.original = originalBlob; song.vocal = vocalBuffer; song.accomp = {};
     song.analysis = Pitch.analyze(vocalBuffer);                          // 步驟 1～3
     song.plan = Accompany.chooseChords(song.analysis, vocalBuffer.duration); // 步驟 4
+    // 手機錄音常常偏小聲：分析完之後，另外做一份「放大過的人聲」給試聽和混音用。
+    // 原音檔（song.original）完全不動；放大最多 6 倍，避免把背景雜音也放太大。
+    song.vocal = louderCopy(vocalBuffer, 0.75, 6);
     console.log('分析結果', song.analysis.key.name, song.analysis.bpm, 'BPM', song.analysis.notes.length, '個音符');
     if (song.analysis.notes.length < 3) toast('旋律有點聽不清楚，先用預設節拍配樂', 3000);
     $('#keyText').textContent = song.analysis.key.name;
